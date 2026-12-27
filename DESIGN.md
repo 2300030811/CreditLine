@@ -1,0 +1,31 @@
+# CreditLine — Design, Attack Results, Tradeoffs & AI Log (1 Page)
+
+## 1. Design & Core Thesis
+**Reputation is a credit limit, not a star rating.** Star ratings reward whoever spawns the most accounts (supporting context: empirical 2026 studies of ERC-8004 agent registries across Ethereum, BNB Chain, and Base found coordinated Sybil behavior among 59%–91% of reviewers). In CreditLine, every trusted job reserves capacity along `human -> (<=2 hops) -> hirer -> worker` using a pure-Python 4-layer DAG `<=3`-hop Edmonds-Karp max-flow (`creditline/flow.py`, `trust.py`).
+
+- **Profiles & discovery:** Ed25519 keys (`agent_id = sha256(raw_pub)[:32]`), owner-signed `AgentCard`s (`skills`, `owner_id`, `can_hire`, `max_job_size`, `expires_at`), single-use 30s `POST /challenges`, and logged rejection reasons on `POST /discover`. **Note:** same-owner checks prevent accidental self-conflict, *not* collusion (anyone can mint a fresh owner key); the real barrier against Sybils is requiring a credit path from a human-backed planner.
+- **Teamwork & blind verification:** Planner hires Author and blind Solver (`story` text only; `GET /jobs` and solver payloads strip `a, b, c, x`) for a 10-question Class 8 worksheet in batches `[2, 2, 4, 2]`. Deterministic zero-`eval` verifier (`verifier.py`) requires strict `int` (rejects `bool`) and uses a blind `Solver2` tie-breaker. Settlement binds `solver` stories to `author` items (`400 STORY_MISMATCH`) and cancels sibling in-flight jobs with `restore_worker_link=False` on failure.
+- **Human control & recovery:** SHA-256 hash-chained audit ledger (`audit.py`), live Mission Control dashboard (`dashboard/index.html`) showing skills, owner, permissions, SVG trust graph, and Pause/Resume/Revoke/Stop. `revoked` is permanent. **How a failed agent earns trust back:** failure zeros `links[hirer][worker]`, pauses the agent globally, and bans probation so it cannot self-restart; a human must explicitly **Resume** it and **re-vouch** starting credit, after which verified jobs climb again (`2 -> 4 -> 8 -> 10`).
+- **Bonus — Blast Radius (`POST /trust/blast_radius`):** Computes exact max simultaneous loss (in questions) if any subset of agents or an `owner_id` colludes, reusing the same `<=3`-hop max-flow engine. **Origin:** adapted from cloud IAM blast-radius analysis and bank counterparty exposure stress-testing so operators see worst-case loss *before* vouching more credit.
+
+## 2. Attack Results (`python -m attacks.run_all [--only <suite>]`)
+| Attack | What the bad agent tried | Network response | Credit impact |
+| --- | --- | --- | --- |
+| **Impersonation** | Registered forgery (`Eve->Author`), unknown key, victim pubkey registration, replay, body edit, lookalike name | `401 INVALID_SIGNATURE` / `REPLAY_DETECTED`; lookalike gets distinct hash ID | Attacker wiped (`6->0`); victim untouched (`8->8`) |
+| **Fake reviews** | No receipt, receipt reuse, self-hire, Sybil rings (10/100/1,000 fakes), 1 compromised fake + 99 fakes | `404`/`409`/`403 SELF_HIRE_FORBIDDEN`; Sybil rings have `0` human-backed flow | Fakes `0` (vs naive `5.0/5.0`); compromised ring `blast_radius=4` |
+| **Bad work** | Wrong solver answer, duplicate batch item, prompt-injection story, timeout, Long Con (`earn 8, sabotage 4`) | Tie-breaker faults `solver1`; deterministic rules catch dup/injection/timeout; Planner fails over | Rogue `8->0` (paused, probation-banned); sponsor `30->26`; `BackupAuthor` ships `2+2` |
+| **Gets through (honest)** | Stolen private key; colluding distinct-key owners flipping `"less than"`; valid dull question; full unanchored log rewrite | Accepted until human intervenes | Stolen key works until Revoke; distinct keys != distinct humans; no pedagogy check; no external log witness |
+
+## 3. What We Left Out (and Why)
+- **Blockchain / real money / consensus:** unnecessary to prove bounded vouch risk; test data only.
+- **Persistent DB / external log anchor / key rotation:** in-memory state keeps demos reproducible and zero-setup (listed openly as an unanchored-log limit).
+- **LLM-as-judge:** replaced by deterministic math verification so prompt injections cannot sway grading.
+- **Real-world KYC:** cryptography alone cannot prove one-human-one-key (`gets_through.py`).
+
+## 4. AI Log (What AI Was Used For, Mistakes Caught & Changes)
+Used an AI coding agent for phased scaffolding, tests, attack scripts, dashboard UI, and hostile-judge review; all code stays readable under 5 deps (`cryptography`, `fastapi`, `httpx`, `pytest`, `uvicorn`). **Real bugs caught & fixed:**
+- **Pre-build:** removed hardcoded `DEFAULT_ADMIN_TOKEN = "dev-human-admin"` → random `secrets.token_urlsafe(24)` printed on live startup; locked `/settle` to `job.hirer_id`/admin reading stored `verifying` jobs; added single-use `POST /challenges`.
+- **Crypto/auth:** tightened `base64.urlsafe_b64decode` against non-alphabet malleability; encoded `hmac.compare_digest` inputs as UTF-8 so non-ASCII headers return `403` (not `500`); typed envelope `timestamp` as `Union[bool, int, float]` so JSON `true` returns `401`.
+- **Trust & settlement:** prevented sibling-job refund from reviving a failed worker's `P->W` link (`restore_worker_link=False`); added story binding (`400 STORY_MISMATCH`), expired `can_hire` card check on `/jobs/create`, timed-out `solve` settlement, JSON/envelope parse guards on `/settle`, restore capacity clamp, and exact verifier `r["reason"]` audit logging.
+- **Real Groq LLM testing (`CREDITLINE_LLM=1`):** `llama-3.3-70b-versatile` returned `404` (caught by explicit `stderr` fallback warning); switching to `openai/gpt-oss-120b` hit `429` bursts until adding 3-attempt `Retry-After` backoff. With backoff, Batches 1–3 passed (`0->2->4->8`); Batch 4 failed `VERIFIER_FAILED_AUTHOR` (`Author 8->0`, `Solver2` spared). Because the old audit entry omitted `r["reason"]` and was lost on restart, `settle.py` now logs exact verifier failure reasons and `demo.py` includes `BackupAuthor`.
+- **Changed/rejected:** dropped the arbitrary CI `< 150`-line cap (not in the brief); removed `BUILD_PLAN.md` and `.env`; replaced dark generic card stack with a double-bezel Bento dashboard with zero `innerHTML` and zero CDNs. *(Full chronology in [AI_LOG.md](AI_LOG.md).)*
