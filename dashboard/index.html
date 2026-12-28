@@ -440,7 +440,7 @@
 <script>
 const SVG_NS = "http://www.w3.org/2000/svg";
 const MAX_GRAPH_AGENTS = 12;
-const DEMO_CMD = "python demo.py --url http://127.0.0.1:8000 --admin-key <TOKEN>";
+const DEMO_CMD = `python demo.py --url ${window.location.origin} --admin-key <TOKEN>`;
 let polling = true, activeFilter = "ALL", hasLoaded = false;
 let lastAgents = [], lastAudit = [], lastSnapshot = { links: {}, probation_budget: 10, probation_banned: [] };
 let probMax = 10;
@@ -920,7 +920,7 @@ $("btnBlastClear").onclick = () => {
   renderGraph(lastAgents, lastSnapshot);
 };
 const initCopy = $("copyDemoCmd");
-if (initCopy) initCopy.onclick = copyDemo;
+if (initCopy) { initCopy.textContent = DEMO_CMD; initCopy.onclick = copyDemo; }
 document.addEventListener("keydown", (ev) => {
   if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
   if (ev.key === "Escape" && blastTargets.size) $("btnBlastClear").click();
