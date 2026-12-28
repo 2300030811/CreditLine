@@ -267,14 +267,15 @@
       </div>
       <span class="brand-name">CreditLine</span>
       <span id="livePill" class="live-pill"><i class="pulse-dot"></i><span id="liveText">Live</span></span>
+      <span id="modeBadge" class="badge discovery">Observer</span>
       <span id="auditBadge" class="badge valid">Audit <span id="kpiAudit">?</span></span>
     </div>
 
     <div class="nav-right">
       <div class="key-shell">
-        <label for="adminKey" class="sr-only">X-Admin-Key</label>
-        <input id="adminKey" type="password" placeholder="Paste X-Admin-Key" autocomplete="off">
-        <button id="toggleKeyVis" class="icon-btn" type="button" aria-label="Show or hide admin key">
+        <label for="adminKey" class="sr-only">Operator key</label>
+        <input id="adminKey" type="password" placeholder="Operator key (optional)" autocomplete="off">
+        <button id="toggleKeyVis" class="icon-btn" type="button" aria-label="Show or hide operator key">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
       </div>
@@ -289,7 +290,7 @@
       <h1>Mission Control</h1>
       <p>Reputation as a credit limit. Inspect vouch-backed capacity, stress-test blast radius, and stop any agent instantly.</p>
     </div>
-    <div id="msg" class="msg-toast" aria-live="polite">Click any graph node to inspect its 3-hop exposure.</div>
+    <div id="msg" class="msg-toast" aria-live="polite">Public observer mode. Enter Operator key to unlock admin controls.</div>
   </section>
 
   <!-- Row 1: 70 / 30 Double-Bezel Bento Split -->
@@ -447,6 +448,20 @@ let probMax = 10;
 let blastTargets = new Set();
 let lastOwnersKey = "", lastPlannersKey = "", lastAgentsKey = "", lastGraphKey = "", lastAuditKey = "";
 const $ = (id) => document.getElementById(id);
+const hasKey = () => Boolean($("adminKey").value.trim());
+function syncOperatorMode() {
+  const op = hasKey();
+  const mb = $("modeBadge");
+  mb.textContent = op ? "Operator" : "Observer";
+  mb.className = op ? "badge active" : "badge discovery";
+  for (const id of ["btnVouch", "btnRefill", "btnStopAll", "btnReset"]) {
+    const el = $(id);
+    el.disabled = !op;
+    el.title = op ? "" : "Operator key required.";
+  }
+  lastAgentsKey = "";
+  if (hasLoaded) renderAgents(lastAgents);
+}
 const adminHdr = () => {
   const k = $("adminKey").value.trim();
   return k ? { "Content-Type": "application/json", "X-Admin-Key": k } : { "Content-Type": "application/json" };
@@ -731,7 +746,7 @@ function renderAgents(agents) {
     $("plannerSelect").value = planners.some((p) => p.agent_id === curP) ? curP : (planners[0] ? planners[0].agent_id : "");
     lastPlannersKey = plannersKey;
   }
-  const agentsKey = JSON.stringify(agents.map((a) => [a.agent_id, a.name, a.owner_id, a.skills, a.can_hire, a.max_job_size, a.card_valid, a.human_backed_credit, a.earned_reputation, a.probation_available, a.probation_banned, a.naive_rating, a.status]));
+  const agentsKey = JSON.stringify([hasKey(), agents.map((a) => [a.agent_id, a.name, a.owner_id, a.skills, a.can_hire, a.max_job_size, a.card_valid, a.human_backed_credit, a.earned_reputation, a.probation_available, a.probation_banned, a.naive_rating, a.status])]);
   if (agentsKey === lastAgentsKey && hasLoaded) return;
   lastAgentsKey = agentsKey;
 
@@ -753,16 +768,18 @@ function renderAgents(agents) {
     const skTd = mk("td");
     (a.skills.length ? a.skills : ["-"]).forEach((s) => skTd.append(mk("span", "skill", s)));
     const stTd = mk("td"); stTd.append(mk("span", `badge ${a.status}`, a.status));
+    const op = hasKey();
     const ctrl = mk("td"), cBar = mk("div", "ctrl-bar");
-    const bP = mk("button", "", "Pause"); bP.disabled = a.status !== "active"; bP.onclick = () => act(`/admin/agents/${a.agent_id}/status`, { status: "paused" }, `Paused ${a.name}.`);
-    const bR = mk("button", "accent", "Resume"); bR.disabled = a.status !== "paused"; bR.onclick = () => act(`/admin/agents/${a.agent_id}/status`, { status: "active" }, `Resumed ${a.name}.`);
-    const bV = mk("button", "danger", "Revoke"); bV.disabled = a.status === "revoked"; bV.onclick = () => act(`/admin/agents/${a.agent_id}/status`, { status: "revoked" }, `Revoked ${a.name} permanently.`);
-    const bS = mk("button", "", "Stop"); bS.disabled = a.status === "revoked"; bS.onclick = () => act(`/admin/stop/${a.agent_id}`, {}, `Stopped active jobs for ${a.name}.`);
+    const bP = mk("button", "", "Pause"); bP.disabled = !op || a.status !== "active"; bP.onclick = () => act(`/admin/agents/${a.agent_id}/status`, { status: "paused" }, `Paused ${a.name}.`);
+    const bR = mk("button", "accent", "Resume"); bR.disabled = !op || a.status !== "paused"; bR.onclick = () => act(`/admin/agents/${a.agent_id}/status`, { status: "active" }, `Resumed ${a.name}.`);
+    const bV = mk("button", "danger", "Revoke"); bV.disabled = !op || a.status === "revoked"; bV.onclick = () => act(`/admin/agents/${a.agent_id}/status`, { status: "revoked" }, `Revoked ${a.name} permanently.`);
+    const bS = mk("button", "", "Stop"); bS.disabled = !op || a.status === "revoked"; bS.onclick = () => act(`/admin/stop/${a.agent_id}`, {}, `Stopped active jobs for ${a.name}.`);
+    if (!op) for (const b of [bP, bR, bV, bS]) b.title = "Operator key required.";
     cBar.append(bP, bR, bV, bS);
     if ((a.skills || []).includes("solve")) {
-      const bPr = mk("button", "", "Probe"); bPr.disabled = a.status !== "active";
-      bPr.title = "Dispatch a stealth surprise verification check (pauses on flag without burning trust).";
-      bPr.onclick = () => act(`/admin/surprise/${a.agent_id}`, {}, `Sent stealth surprise check to ${a.name}.`);
+      const bPr = mk("button", "", "Probe"); bPr.disabled = !op || a.status !== "active";
+      bPr.title = op ? "Dispatch a surprise verification check (pauses on flag without burning trust)." : "Operator key required.";
+      bPr.onclick = () => act(`/admin/surprise/${a.agent_id}`, {}, `Sent surprise verification check to ${a.name}.`);
       cBar.append(bPr);
     }
     ctrl.append(cBar);
@@ -926,6 +943,8 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape" && blastTargets.size) $("btnBlastClear").click();
   if ((ev.key === "r" || ev.key === "R") && !ev.ctrlKey && !ev.metaKey) { flash("Refreshed.", "ok"); refresh(); }
 });
+$("adminKey").addEventListener("input", syncOperatorMode);
+syncOperatorMode();
 refresh();
 setInterval(() => { if (polling) refresh(); }, 1500);
 </script>
