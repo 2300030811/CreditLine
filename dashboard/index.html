@@ -103,7 +103,7 @@
   }
   button:hover:not(:disabled), select:hover:not(:disabled) { background: var(--tint); border-color: #94a3b8; }
   button:active:not(:disabled) { transform: scale(0.97); }
-  button:disabled { opacity: 0.38; cursor: not-allowed; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
   button.primary { background: var(--ink); color: #f8fafc; border-color: var(--ink); }
   button.primary:hover:not(:disabled) { background: #1e293b; border-color: #1e293b; }
   button.accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
@@ -176,7 +176,7 @@
   .sw { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 5px; vertical-align: middle; }
   .graph-canvas { border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border); min-height: 332px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   #trustSvg { display: block; width: 100%; height: auto; min-height: 320px; }
-  .col-title { font: 600 10px var(--mono); fill: #94a3b8; letter-spacing: 0.09em; }
+  .col-title { font: 600 10px var(--mono); fill: #64748b; letter-spacing: 0.09em; }
   .edge-flow { stroke-dasharray: 6 6; animation: dashFlow 1.6s linear infinite; }
   @keyframes dashFlow { to { stroke-dashoffset: -24; } }
   .g-node { cursor: pointer; transition: transform 200ms var(--ease); }
@@ -187,8 +187,8 @@
   .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; }
   .tab { padding: 6px 11px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: var(--muted); font: 500 12px var(--sans); }
   .tab:hover { background: var(--tint); color: var(--ink); }
-  .tab.on { background: var(--ink); color: #f8fafc; }
-  .timeline { max-height: 356px; overflow: auto; display: grid; gap: 9px; padding-right: 2px; }
+  .tab.on, .tab.on:hover { background: var(--ink); color: #f8fafc; }
+  .timeline { height: 356px; overflow: auto; display: grid; align-content: start; gap: 9px; padding-right: 2px; }
   .ev { padding: 12px 14px; border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border); display: grid; gap: 5px; animation: slideIn 280ms var(--ease) both; }
   @keyframes slideIn { from { opacity: 0; transform: translateY(-6px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
   .ev-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -196,10 +196,18 @@
   .ev details summary { font: 500 11px var(--mono); color: var(--muted); cursor: pointer; user-select: none; }
   .ev pre { margin: 6px 0 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--card); border: 1px solid var(--border); font: 400 10.5px/1.45 var(--mono); color: var(--ink-2); overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
 
-  /* Blast Radius Card */
-  .br-num-wrap { padding: 18px 20px; border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border); display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 0; }
-  .br-num { font: 700 40px/1 var(--mono); letter-spacing: -0.045em; color: var(--ink); font-variant-numeric: tabular-nums; transition: transform 280ms var(--pop), color 200ms var(--ease); }
+  /* Trust Simulator Card */
+  .br-num-wrap { padding: 16px 18px; border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 14px 0 10px; }
+  .br-num-col { display: grid; gap: 2px; text-align: right; flex-shrink: 0; }
+  .br-num { font: 700 36px/1 var(--mono); letter-spacing: -0.045em; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; transition: transform 280ms var(--pop), color 200ms var(--ease); }
   .br-num.pop { transform: scale(1.07); color: var(--accent); }
+  .sim-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .sim-stat { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border); display: grid; gap: 2px; }
+  .sim-label { font-size: 11px; color: var(--muted); }
+  .sim-val { font: 700 18px/1.15 var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .sim-val.ok { color: var(--accent); }
+  .sim-val.warn { color: var(--warn); }
+  .sim-planners { font: 400 11.5px/1.45 var(--mono); color: var(--ink-2); margin-bottom: 12px; min-height: 18px; }
   .checks { display: flex; flex-wrap: wrap; gap: 6px; max-height: 92px; overflow: auto; }
   .checks label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--card); font: 500 11.5px var(--mono); color: var(--ink-2); cursor: pointer; transition: background 180ms var(--ease), border-color 180ms var(--ease); }
   .checks label:has(input:checked) { background: var(--ink); border-color: var(--ink); color: #f8fafc; }
@@ -218,8 +226,11 @@
   /* Agents Table */
   .table-wrap { overflow-x: auto; margin: 0 -8px; padding: 0 8px; }
   table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; padding: 10px 12px; font-size: 11.5px; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--border); }
-  td { padding: 13px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13px; }
+  th { text-align: left; padding: 10px 10px; font-size: 11.5px; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13px; }
+  td.nowrap { white-space: nowrap; }
+  .ctrl-bar { display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; }
+  .ctrl-bar button { padding: 7px 10px; font-size: 11.5px; }
   tbody tr:last-child td { border-bottom: 0; }
   tbody tr { transition: background 180ms var(--ease); }
   tbody tr:hover { background: var(--bg); }
@@ -296,7 +307,7 @@
             <span class="mono muted">Probation pool: <strong id="probBudget" style="color:var(--ink)">10</strong></span>
           </div>
           <div class="graph-canvas">
-            <svg id="trustSvg" viewBox="0 0 980 340" role="img" aria-label="Layered trust flow graph. Click any node to toggle Blast Radius target."></svg>
+            <svg id="trustSvg" viewBox="0 0 980 340" role="group" aria-label="Layered trust flow graph. Click or activate any node to toggle Trust Simulator target."></svg>
           </div>
           <div class="graph-dock">
             <div class="row">
@@ -322,6 +333,7 @@
         <section class="card">
           <div class="row between" style="margin-bottom:12px">
             <span class="mono muted" id="auditCount">0 events</span>
+            <button id="btnExport" class="ghost" type="button" style="padding:5px 10px;font-size:11.5px">Export JSON</button>
           </div>
           <div class="tabs" id="filterBar" role="tablist" aria-label="Filter audit events">
             <button class="tab on" data-cat="ALL" type="button">All</button>
@@ -351,19 +363,27 @@
         <section class="card">
           <div class="row">
             <select id="ownerSelect" aria-label="Filter by owner" style="flex:1"><option value="">Filter by owner</option></select>
-            <button id="btnBlast" class="primary has-trail" type="button">Compute<span class="btn-trail" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span></button>
+            <button id="btnBlast" class="primary has-trail" type="button">Simulate<span class="btn-trail" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span></button>
             <button id="btnBlastClear" class="ghost" type="button">Clear</button>
           </div>
           <div class="br-num-wrap">
-            <div class="muted" id="brDetail">Select agents or an owner to stress-test loss.</div>
-            <div class="br-num" id="brOut">0 Qs</div>
+            <div class="muted" id="brDetail">Select agents or an owner to simulate compromise.</div>
+            <div class="br-num-col">
+              <span class="sim-label">Current exposure</span>
+              <div class="br-num" id="brOut">0 Qs</div>
+            </div>
           </div>
+          <div class="sim-grid">
+            <div class="sim-stat"><span class="sim-label">After revocation</span><span class="sim-val ok" id="simAfter">0 Qs</span></div>
+            <div class="sim-stat"><span class="sim-label">Upstream sponsor exposure</span><span class="sim-val warn" id="simSponsor">0 Qs</span></div>
+          </div>
+          <div class="sim-planners" id="simPlanners">Affected planners: none</div>
           <div id="agentChecks" class="checks"><span class="muted">No agents registered yet.</span></div>
         </section>
       </div>
       <div class="slot-caption">
-        <h2>Blast radius</h2>
-        <span>Worst-case simultaneous loss in questions.</span>
+        <h2>Trust Simulator</h2>
+        <span>Read-only 3-hop compromise exposure without mutating the graph.</span>
       </div>
     </div>
 
@@ -372,17 +392,17 @@
         <section class="card">
           <div class="kpi-grid">
             <div class="kpi-item"><span class="kpi-label">Total agents</span><span class="kpi-big" id="kpiTotal">0</span></div>
-            <div class="kpi-item"><span class="kpi-label">Active capacity</span><span class="kpi-big ok" id="kpiCapacity">0</span></div>
-            <div class="kpi-item"><span class="kpi-label">Probation left</span><span class="kpi-big" id="kpiProb">10 / 10</span></div>
+            <div class="kpi-item"><span class="kpi-label">Human-backed capacity</span><span class="kpi-big ok" id="kpiCapacity">0</span></div>
+            <div class="kpi-item"><span class="kpi-label">Probation pool (subsidy)</span><span class="kpi-big" id="kpiProb">10 / 10</span></div>
             <div class="kpi-item"><span class="kpi-label">Probation banned</span><span class="kpi-big" id="kpiBanned">0</span></div>
-            <div class="kpi-item"><span class="kpi-label">Active jobs</span><span class="kpi-big" id="activeJobs">0</span></div>
+            <div class="kpi-item"><span class="kpi-label">Active reservations</span><span class="kpi-big" id="activeJobs">0</span><span class="mono muted" id="resSplit" style="font-size:11px">0 human | 0 subsidy</span></div>
             <div class="kpi-item"><span class="kpi-label">Chain status</span><span class="kpi-big ok" id="chainBig">Valid</span></div>
           </div>
         </section>
       </div>
       <div class="slot-caption">
         <h2>Network vitals</h2>
-        <span>Live credit capacity, probation budget, and ledger state.</span>
+        <span>Human-backed credit, subsidized probation pool, and ledger integrity.</span>
       </div>
     </div>
   </div>
@@ -393,12 +413,13 @@
       <section class="card">
         <div class="row between" style="margin-bottom:14px">
           <span class="mono muted" id="agentCountNote">0 registered</span>
+          <span class="mono muted" style="font-size:11.5px">Probation is subsidized and never counted as human-backed credit.</span>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Agent</th><th>ID</th><th>Owner</th><th>Skills</th><th>Permissions</th><th>Credit limit</th><th>Naive 5-star</th><th>Status</th><th>Controls</th></tr></thead>
+            <thead><tr><th>Agent</th><th>ID</th><th>Owner</th><th>Skills</th><th>Permissions</th><th>Human credit</th><th>Earned rep</th><th>Probation</th><th>Naive 5-star</th><th>Status</th><th>Controls</th></tr></thead>
             <tbody id="agentsBody">
-              <tr><td colspan="9"><div class="empty"><span class="muted">No agents registered yet. Click to copy the demo command:</span><button class="cmd-btn" id="copyDemoCmd" type="button">python demo.py --url http://127.0.0.1:8000 --admin-key &lt;TOKEN&gt;</button></div></td></tr>
+              <tr><td colspan="11"><div class="empty"><span class="muted">No agents registered yet. Click to copy the demo command:</span><button class="cmd-btn" id="copyDemoCmd" type="button">python demo.py --url http://127.0.0.1:8000 --admin-key &lt;TOKEN&gt;</button></div></td></tr>
             </tbody>
           </table>
         </div>
@@ -406,7 +427,7 @@
     </div>
     <div class="slot-caption">
       <h2>Agent registry</h2>
-      <span>Direct human controls. Revoke is permanent and cannot be resumed.</span>
+      <span>Direct human controls. Probe sends a stealth surprise check to solve agents; Revoke is permanent.</span>
     </div>
   </div>
 
@@ -422,6 +443,7 @@ const MAX_GRAPH_AGENTS = 12;
 const DEMO_CMD = "python demo.py --url http://127.0.0.1:8000 --admin-key <TOKEN>";
 let polling = true, activeFilter = "ALL", hasLoaded = false;
 let lastAgents = [], lastAudit = [], lastSnapshot = { links: {}, probation_budget: 10, probation_banned: [] };
+let probMax = 10;
 let blastTargets = new Set();
 let lastOwnersKey = "", lastPlannersKey = "", lastAgentsKey = "", lastGraphKey = "", lastAuditKey = "";
 const $ = (id) => document.getElementById(id);
@@ -514,13 +536,24 @@ function popBlastReadout() {
 
 async function computeBlastFor(ids, owner) {
   try {
-    const res = await api("/trust/blast_radius", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agent_ids: ids, owner_id: owner }) });
+    const res = await api("/trust/simulate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agent_ids: ids, owner_id: owner }) });
     blastTargets = new Set(res.targets);
-    $("brOut").textContent = `${res.blast_radius} Qs`;
+    document.querySelectorAll(".br-chk").forEach((c) => { c.checked = blastTargets.has(c.value); });
+    $("brOut").textContent = `${res.current_exposure} Qs`;
+    $("simAfter").textContent = `${res.after_revocation_exposure} Qs`;
+    $("simSponsor").textContent = `${res.upstream_sponsor_exposure} Qs`;
+    const names = Object.fromEntries(lastAgents.map((a) => [a.agent_id, a.name]));
+    const ap = res.affected_planners || [];
+    $("simPlanners").textContent = ap.length
+      ? `Affected planners: ${ap.map((p) => `${names[p.agent_id] || p.agent_id.slice(0, 6)} (${p.direct_to_targets}/${p.human_limit})`).join(", ")}`
+      : "Affected planners: none";
     popBlastReadout();
     $("brDetail").textContent = res.targets.length
-      ? `${res.targets.length} targeted agent(s). Active paths highlighted in emerald.`
-      : "Select agents or an owner to stress-test loss.";
+      ? (res.current_exposure > 0
+        ? `${res.targets.length} targeted agent(s). Active paths highlighted in emerald.`
+        : `${res.targets.length} targeted agent(s). Zero active human-backed paths.`)
+      : "Select agents or an owner to simulate compromise.";
+    if (res.targets.length) flash(`Simulated ${res.targets.length} target(s): ${res.current_exposure} Qs exposed.`, "ok");
     renderGraph(lastAgents, lastSnapshot);
   } catch (e) { flash(e.message, "err"); }
 }
@@ -634,13 +667,20 @@ function renderGraph(agents, snap) {
       sv("text", { x: x0 + 14, y: y0 + 42, fill: n.id === "human" ? "#94a3b8" : (isTarget ? "#059669" : "#64748b"), "font-family": "var(--mono)", "font-size": 10.2 }, isTarget ? `${n.meta} [target]` : n.meta),
     );
     if (clickable) {
-      g.addEventListener("click", () => {
+      const toggleNode = () => {
         $("ownerSelect").value = "";
         const next = new Set(blastTargets);
         if (next.has(n.id)) next.delete(n.id); else next.add(n.id);
         document.querySelectorAll(".br-chk").forEach((c) => { c.checked = next.has(c.value); });
         if (next.size) computeBlastFor([...next], null);
         else $("btnBlastClear").click();
+      };
+      g.setAttribute("role", "button");
+      g.setAttribute("tabindex", "0");
+      g.setAttribute("aria-label", `${n.label}, ${n.meta}`);
+      g.addEventListener("click", toggleNode);
+      g.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleNode(); }
       });
     }
     nodeLayer.append(g);
@@ -656,11 +696,17 @@ function renderKPIs(agents, snap, verify) {
   const plannerCap = agents.filter((a) => a.can_hire).reduce((acc, p) => acc + (humanLinks[p.agent_id] || 0), 0);
   $("kpiCapacity").textContent = String(plannerCap);
   const prob = snap.probation_budget ?? 0;
-  $("kpiProb").textContent = `${prob} / 10`;
+  probMax = Math.max(10, probMax, prob);
+  $("kpiProb").textContent = `${prob} / ${probMax}`;
   $("kpiProb").className = `kpi-big ${prob > 0 ? "ok" : "warn"}`;
   const banned = (snap.probation_banned || []).length;
   $("kpiBanned").textContent = String(banned);
   $("kpiBanned").className = `kpi-big ${banned > 0 ? "bad" : ""}`;
+  $("probBudget").textContent = String(prob);
+  const resH = snap.active_human_reservations ?? 0;
+  const resP = snap.active_probation_reservations ?? 0;
+  $("activeJobs").textContent = String(snap.active_reservations ?? (resH + resP));
+  $("resSplit").textContent = `${resH} human | ${resP} subsidy`;
   $("kpiAudit").textContent = verify.valid ? "Valid" : `Bad @${verify.first_bad_index}`;
   $("auditBadge").className = `badge ${verify.valid ? "valid" : "tampered"}`;
   $("chainBig").textContent = verify.valid ? "Valid" : "Tampered";
@@ -685,7 +731,7 @@ function renderAgents(agents) {
     $("plannerSelect").value = planners.some((p) => p.agent_id === curP) ? curP : (planners[0] ? planners[0].agent_id : "");
     lastPlannersKey = plannersKey;
   }
-  const agentsKey = JSON.stringify(agents.map((a) => [a.agent_id, a.name, a.owner_id, a.skills, a.can_hire, a.max_job_size, a.card_valid, a.credit_limit, a.naive_rating, a.status]));
+  const agentsKey = JSON.stringify(agents.map((a) => [a.agent_id, a.name, a.owner_id, a.skills, a.can_hire, a.max_job_size, a.card_valid, a.human_backed_credit, a.earned_reputation, a.probation_available, a.probation_banned, a.naive_rating, a.status]));
   if (agentsKey === lastAgentsKey && hasLoaded) return;
   lastAgentsKey = agentsKey;
 
@@ -693,7 +739,7 @@ function renderAgents(agents) {
   const selected = new Set([...document.querySelectorAll(".br-chk:checked")].map((c) => c.value));
   const chks = $("agentChecks"); chks.replaceChildren();
   if (!agents.length) {
-    const tr = mk("tr"), td = mk("td"); td.colSpan = 9;
+    const tr = mk("tr"), td = mk("td"); td.colSpan = 11;
     const empty = mk("div", "empty");
     const cbtn = mk("button", "cmd-btn", DEMO_CMD); cbtn.type = "button"; cbtn.onclick = copyDemo;
     empty.append(mk("span", "muted", "No agents registered yet. Click to copy the demo command:"), cbtn);
@@ -707,21 +753,35 @@ function renderAgents(agents) {
     const skTd = mk("td");
     (a.skills.length ? a.skills : ["-"]).forEach((s) => skTd.append(mk("span", "skill", s)));
     const stTd = mk("td"); stTd.append(mk("span", `badge ${a.status}`, a.status));
-    const ctrl = mk("td"), cBar = mk("div", "row");
+    const ctrl = mk("td"), cBar = mk("div", "ctrl-bar");
     const bP = mk("button", "", "Pause"); bP.disabled = a.status !== "active"; bP.onclick = () => act(`/admin/agents/${a.agent_id}/status`, { status: "paused" }, `Paused ${a.name}.`);
     const bR = mk("button", "accent", "Resume"); bR.disabled = a.status !== "paused"; bR.onclick = () => act(`/admin/agents/${a.agent_id}/status`, { status: "active" }, `Resumed ${a.name}.`);
     const bV = mk("button", "danger", "Revoke"); bV.disabled = a.status === "revoked"; bV.onclick = () => act(`/admin/agents/${a.agent_id}/status`, { status: "revoked" }, `Revoked ${a.name} permanently.`);
-    const bS = mk("button", "ghost", "Stop"); bS.disabled = a.status === "revoked"; bS.onclick = () => act(`/admin/stop/${a.agent_id}`, {}, `Stopped active jobs for ${a.name}.`);
-    cBar.append(bP, bR, bV, bS); ctrl.append(cBar);
+    const bS = mk("button", "", "Stop"); bS.disabled = a.status === "revoked"; bS.onclick = () => act(`/admin/stop/${a.agent_id}`, {}, `Stopped active jobs for ${a.name}.`);
+    cBar.append(bP, bR, bV, bS);
+    if ((a.skills || []).includes("solve")) {
+      const bPr = mk("button", "", "Probe"); bPr.disabled = a.status !== "active";
+      bPr.title = "Dispatch a stealth surprise verification check (pauses on flag without burning trust).";
+      bPr.onclick = () => act(`/admin/surprise/${a.agent_id}`, {}, `Sent stealth surprise check to ${a.name}.`);
+      cBar.append(bPr);
+    }
+    ctrl.append(cBar);
+
+    const hCredit = a.human_backed_credit ?? a.credit_limit ?? 0;
+    const eRep = a.earned_reputation ?? 0;
+    const pAvail = a.probation_available ?? 0;
+    const pText = a.probation_banned ? "banned" : (pAvail > 0 ? `subsidy <=${pAvail}` : "pool empty");
 
     tr.append(
-      mk("td", "agent-title", a.name),
-      mk("td", "mono muted", a.agent_id.slice(0, 8)),
-      mk("td", "mono muted", a.owner_id ? a.owner_id.slice(0, 8) : "-"),
+      mk("td", "agent-title nowrap", a.name),
+      mk("td", "mono muted nowrap", a.agent_id.slice(0, 8)),
+      mk("td", "mono muted nowrap", a.owner_id ? a.owner_id.slice(0, 8) : "-"),
       skTd,
-      mk("td", "mono muted", `${a.can_hire ? "hire: yes" : "hire: no"} | max ${a.max_job_size} | ${a.card_valid ? "card ok" : "invalid card"}`),
-      mk("td", "mono", `${a.credit_limit} / 30`),
-      mk("td", "mono muted", a.naive_rating === null ? "none" : `${a.naive_rating.toFixed(1)} / 5.0`),
+      mk("td", "mono muted nowrap", `${a.can_hire ? "hire: yes" : "hire: no"} | max ${a.max_job_size} | ${a.card_valid ? "card ok" : "invalid"}`),
+      mk("td", "mono nowrap", `${hCredit} Qs`),
+      mk("td", "mono muted nowrap", String(eRep)),
+      mk("td", "mono muted nowrap", pText),
+      mk("td", "mono muted nowrap", a.naive_rating === null ? "none" : `${a.naive_rating.toFixed(1)} / 5.0`),
       stTd,
       ctrl,
     );
@@ -734,9 +794,9 @@ function renderAgents(agents) {
 }
 
 function eventCategory(evType) {
-  if (/IMPERSONATION|REPLAY|INVALID_SIGNATURE|WRONG_RECIPIENT|JOB_FAILED|SIBLING_JOB_CANCELLED/.test(evType)) return ["ATTACK", "attack"];
+  if (/IMPERSONATION|REPLAY|INVALID_SIGNATURE|WRONG_RECIPIENT|JOB_FAILED|SIBLING_JOB_CANCELLED|SURPRISE_CHECK_FLAGGED/.test(evType)) return ["ATTACK", "attack"];
   if (/DISCOVERY/.test(evType)) return ["DISCOVERY", "discovery"];
-  if (/JOB_STARTED|JOB_SUBMITTED|JOB_COMPLETED|JOB_STOPPED|REVIEW_RECORDED/.test(evType)) return ["SETTLE", "settle"];
+  if (/JOB_STARTED|JOB_SUBMITTED|JOB_COMPLETED|JOB_STOPPED|REVIEW_RECORDED|SURPRISE_CHECK_PASSED/.test(evType)) return ["SETTLE", "settle"];
   if (/AGENT_STATUS_CHANGED|HUMAN_STOP|VOUCH_SET|PROBATION_REFILLED/.test(evType)) return ["ADMIN", "admin"];
   return ["EVENT", "other"];
 }
@@ -746,8 +806,11 @@ function summarizeEvent(e) {
   if (e.event_type === "DISCOVERY") return `skill ${d.skill}, size ${d.size} -> ${d.selected ? d.selected.slice(0, 8) : "none"} (${d.mode})`;
   if (e.event_type === "VOUCH_SET") return `${String(d.from_id).slice(0, 8)} -> ${String(d.to_id).slice(0, 8)} set to ${d.amount}`;
   if (e.event_type === "JOB_STARTED") return `${d.job_type} batch size ${d.job_size} assigned to ${String(d.worker_id).slice(0, 8)}`;
-  if (e.event_type === "JOB_COMPLETED") return `verified batch size ${d.job_size} (${String(d.job_id).slice(0, 8)})`;
+  if (e.event_type === "JOB_SUBMITTED") return `submitted result for job ${String(d.job_id).slice(0, 8)}`;
+  if (e.event_type === "JOB_COMPLETED") return `verified batch size ${d.job_size} (${d.funding_source || "n/a"}, ${String(d.job_id).slice(0, 8)})`;
   if (e.event_type === "JOB_FAILED") return `failed (${d.reason}) on job ${String(d.job_id).slice(0, 8)}`;
+  if (e.event_type === "SURPRISE_CHECK_PASSED") return `canary passed (zero credit change, ${String(d.job_id).slice(0, 8)})`;
+  if (e.event_type === "SURPRISE_CHECK_FLAGGED") return `canary flagged (${d.reason}); paused for review`;
   if (e.event_type === "IMPERSONATION_BLOCKED") return `wiped signer ${String(e.actor).slice(0, 8)}`;
   if (e.event_type === "AGENT_STATUS_CHANGED") return `${String(d.agent_id).slice(0, 8)} set to ${d.status}`;
   if (e.event_type === "REVIEW_RECORDED") return `rating ${d.rating}/5 recorded (credit unchanged)`;
@@ -755,12 +818,15 @@ function summarizeEvent(e) {
 }
 
 function renderTimeline(entries, force) {
-  $("auditCount").textContent = `${entries.length} event${entries.length === 1 ? "" : "s"}`;
+  const allFiltered = [...entries].reverse().filter((e) => activeFilter === "ALL" || eventCategory(e.event_type)[0] === activeFilter);
+  $("auditCount").textContent = activeFilter === "ALL"
+    ? `${entries.length} event${entries.length === 1 ? "" : "s"}`
+    : `${allFiltered.length} / ${entries.length} events`;
   const key = `${activeFilter}:${entries.length}:${entries.length ? entries[entries.length - 1].entry_hash : "0"}`;
   if (!force && key === lastAuditKey && hasLoaded) return;
   lastAuditKey = key;
   const box = $("timeline"); box.replaceChildren();
-  const filtered = [...entries].reverse().filter((e) => activeFilter === "ALL" || eventCategory(e.event_type)[0] === activeFilter).slice(0, 60);
+  const filtered = allFiltered.slice(0, 60);
   if (!filtered.length) {
     const empty = mk("div", "empty");
     empty.append(mk("span", "muted", entries.length ? `No ${activeFilter.toLowerCase()} events yet.` : "Waiting for network events."));
@@ -783,13 +849,11 @@ function renderTimeline(entries, force) {
 
 async function refresh() {
   try {
-    const [agents, snap, jobs, audit, verify] = await Promise.all([
-      api("/agents"), api("/trust/snapshot"), api("/jobs"), api("/audit"), api("/audit/verify"),
+    const [agents, snap, audit, verify] = await Promise.all([
+      api("/agents"), api("/trust/snapshot"), api("/audit"), api("/audit/verify"),
     ]);
     hasLoaded = true;
     lastAgents = agents; lastSnapshot = snap; lastAudit = audit;
-    $("probBudget").textContent = String(snap.probation_budget);
-    $("activeJobs").textContent = String(jobs.filter((j) => ["submitted", "working", "verifying"].includes(j.state)).length);
     renderKPIs(agents, snap, verify);
     renderGraph(agents, snap);
     renderAgents(agents);
@@ -816,9 +880,23 @@ $("filterBar").addEventListener("click", (ev) => {
 });
 $("btnStopAll").onclick = () => act("/admin/stop_all", {}, "Stopped all active jobs.");
 $("btnRefill").onclick = () => act("/admin/refill_probation", { amount: 10 }, "Refilled probation pool (+10).");
+$("btnExport").onclick = async () => {
+  try {
+    const snap = await api("/state/export");
+    const blob = new Blob([JSON.stringify(snap, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = "creditline-export.json"; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    flash("Exported state snapshot JSON.", "ok");
+  } catch (e) { flash(e.message, "err"); }
+};
 $("btnReset").onclick = () => act("/reset", {}, "Network reset.", () => {
+  probMax = 10;
   blastTargets = new Set(); $("brOut").textContent = "0 Qs";
-  $("brDetail").textContent = "Select agents or an owner to stress-test loss.";
+  $("simAfter").textContent = "0 Qs"; $("simSponsor").textContent = "0 Qs";
+  $("simPlanners").textContent = "Affected planners: none";
+  $("brDetail").textContent = "Select agents or an owner to simulate compromise.";
 });
 $("btnVouch").onclick = () => {
   const targetId = $("plannerSelect").value;
@@ -836,7 +914,9 @@ $("btnBlastClear").onclick = () => {
   document.querySelectorAll(".br-chk:checked").forEach((c) => { c.checked = false; });
   $("ownerSelect").value = "";
   $("brOut").textContent = "0 Qs";
-  $("brDetail").textContent = "Select agents or an owner to stress-test loss.";
+  $("simAfter").textContent = "0 Qs"; $("simSponsor").textContent = "0 Qs";
+  $("simPlanners").textContent = "Affected planners: none";
+  $("brDetail").textContent = "Select agents or an owner to simulate compromise.";
   renderGraph(lastAgents, lastSnapshot);
 };
 const initCopy = $("copyDemoCmd");

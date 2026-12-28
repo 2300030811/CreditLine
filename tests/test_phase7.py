@@ -13,6 +13,8 @@ def test_dashboard_midtask_stop_revoke_and_blast_radius():
     html = c.get("/")
     assert html.status_code == 200 and "CreditLine Mission Control" in html.text
     assert 'id="trustSvg"' in html.text and 'id="kpiTotal"' in html.text and 'id="kpiAudit"' in html.text
+    assert "Trust Simulator" in html.text and "Human credit" in html.text and "Earned rep" in html.text and "Probation" in html.text
+    assert 'id="simAfter"' in html.text and 'id="simSponsor"' in html.text and 'id="btnExport"' in html.text
     assert "innerHTML" not in html.text
     assert ADMIN not in html.text and "dev-human-admin" not in html.text
 
@@ -21,9 +23,13 @@ def test_dashboard_midtask_stop_revoke_and_blast_radius():
     c.post("/admin/vouch", json={"from_id": HUMAN_ROOT_ID, "to_id": p.agent_id, "amount": 30}, headers=HDR)
     c.post("/admin/vouch", json={"from_id": p.agent_id, "to_id": a.agent_id, "amount": 6}, headers=HDR)
 
-    # Blast radius endpoint matches exact engine calculation (both by id and owner_id).
+    # Blast radius & Trust Simulator match exact engine calculation (both by id and owner_id).
     assert c.post("/trust/blast_radius", json={"agent_ids": [a.agent_id]}).json()["blast_radius"] == 6
     assert c.post("/trust/blast_radius", json={"owner_id": a.owner_id}).json()["blast_radius"] == 6
+    sim = c.post("/trust/simulate", json={"agent_ids": [a.agent_id]}).json()
+    assert sim["current_exposure"] == 6 and sim["after_revocation_exposure"] == 0 and sim["upstream_sponsor_exposure"] == 6
+    exp = c.get("/state/export").json()
+    assert exp["audit_verify"]["valid"] is True and ADMIN not in str(exp)
 
     # Mid-task human stop refunds capacity with zero penalty and blocks late submit.
     jb = p.create_job(a.agent_id, "author", 4, {"topic": "linear"}).json()["job_id"]

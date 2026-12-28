@@ -40,10 +40,22 @@ def test_llm_mode_openai_compat_parsing_and_stderr_fallback(monkeypatch, capsys)
     monkeypatch.setenv("LLM_API_KEY", "mock-key")
     monkeypatch.setenv("LLM_MODEL", "mock-model")
 
-    monkeypatch.setattr(author.httpx, "post", lambda *a, **k: _FakeResp('{"story":"2 pens plus 3 is 11","a":2,"b":3,"c":11}'))
-    assert author.make_item(0) == {"story": "2 pens plus 3 is 11", "a": 2, "b": 3, "c": 11}
+    monkeypatch.setattr(
+        author.httpx,
+        "post",
+        lambda *a, **k: _FakeResp(
+            '{"template_id":"COST_PLUS_FEE","template_params":{"actor":"A buyer","unit":"pens","addon":"a box"},"a":2,"b":3,"c":11}'
+        ),
+    )
+    got = author.make_item(0)
+    assert got == {
+        "template_id": "COST_PLUS_FEE",
+        "template_params": {"actor": "A buyer", "unit": "pens", "addon": "a box"},
+        "story": "A buyer buys 2 pens at Rs x each and adds Rs 3 for a box. Total cost is Rs 11.",
+        "a": 2, "b": 3, "c": 11,
+    }
     monkeypatch.setattr(solver.httpx, "post", lambda *a, **k: _FakeResp("Answer: 4"))
-    assert solver.solve_story("2 pens plus 3 is 11") == 4
+    assert solver.solve_story(got["story"]) == 4
 
     def _boom(*a, **k):
         raise RuntimeError("rate limited")

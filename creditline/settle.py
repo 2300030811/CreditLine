@@ -5,6 +5,7 @@ from typing import Any, Optional
 
 from creditline.config import JobState
 from creditline.jobs import Job, JobError, fail_and_freeze, human_stop_job
+from creditline.receipts import funding_source_for, issue_receipt
 from creditline.verifier import is_strict_int, normalize_story, verify_item
 
 
@@ -17,9 +18,15 @@ def _extract_batch(job: Job, key: str) -> Optional[list]:
 
 def _complete(state, job: Job) -> None:
     if not job.settled:
+        funding = funding_source_for(state, job.job_id, job.is_surprise)
         job.state, job.settled = JobState.completed, True
         state.trust.settle_success(job.job_id)
-        state.audit.append("JOB_COMPLETED", job.worker_id, {"job_id": job.job_id, "job_size": job.job_size})
+        ev = state.audit.append(
+            "JOB_COMPLETED",
+            job.worker_id,
+            {"job_id": job.job_id, "job_size": job.job_size, "funding_source": funding},
+        )
+        issue_receipt(state, job, "completed", "OK", funding, ev["index"])
 
 
 def _stop_others(state, reason: str, *jobs: Optional[Job]) -> None:
@@ -28,31 +35,53 @@ def _stop_others(state, reason: str, *jobs: Optional[Job]) -> None:
             human_stop_job(state, j, reason)
 
 
+def _solver2_valid(items: list, a2: list) -> bool:
+    return all(is_strict_int(a2[i]) and items[i]["a"] * a2[i] + items[i]["b"] == items[i]["c"] for i in range(len(items)))
+
+
 def settle_worksheet(state, job_id: str, actor_id: Optional[str], solver1_job_id: Optional[str] = None,
                      solver2_job_id: Optional[str] = None, now: Optional[float] = None) -> dict[str, Any]:
     now = time.time() if now is None else now
+    if solver1_job_id is not None and not isinstance(solver1_job_id, str):
+        raise JobError(400, "INVALID_SOLVER_ID", "solver1_job_id must be a string.")
+    if solver2_job_id is not None and not isinstance(solver2_job_id, str):
+        raise JobError(400, "INVALID_SOLVER_ID", "solver2_job_id must be a string.")
     with state.lock:
         aj = state.jobs.get(job_id)
         if aj is None:
             raise JobError(404, "JOB_NOT_FOUND", "Job not found.")
         if actor_id is not None and actor_id != aj.hirer_id:
             raise JobError(403, "NOT_HIRER", "Only job hirer or admin may settle.")
-        if aj.state == JobState.working and now > aj.deadline:
+        if aj.is_surprise:
+            raise JobError(409, "INVALID_SETTLE_STATE", "Use /settle_surprise for surprise verification jobs.")
+        if aj.state == JobState.working and now >= aj.deadline:
             fail_and_freeze(state, aj, "DEADLINE_EXCEEDED")
             return {"status": "failed", "fault": aj.job_type, "reason": "DEADLINE_EXCEEDED"}
         if aj.settled or aj.state != JobState.verifying or aj.job_type != "author" or not solver1_job_id:
             raise JobError(409, "INVALID_SETTLE_STATE", "Author job must be verifying with solver1_job_id.")
         s1 = state.jobs.get(solver1_job_id)
         s2 = state.jobs.get(solver2_job_id) if solver2_job_id else None
-        for label, sj in (("solver1", s1), ("solver2", s2)):
-            if label == "solver2" and not solver2_job_id:
-                continue
-            if sj is not None and not sj.settled and sj.job_type == "solve" and sj.state == JobState.working and now > sj.deadline:
+        if s2 is not None and s1 is not None and s2.job_id == s1.job_id:
+            raise JobError(409, "INVALID_SOLVER_JOB", "solver2_job must differ from solver1_job.")
+        to_check = [("solver1", s1)]
+        if solver2_job_id:
+            to_check.append(("solver2", s2))
+        for label, sj in to_check:
+            timed_out = sj is not None and sj.state == JobState.working and now >= sj.deadline
+            if (
+                sj is None
+                or sj.is_surprise
+                or sj.settled
+                or sj.job_type != "solve"
+                or sj.hirer_id != aj.hirer_id
+                or (sj.state != JobState.verifying and not timed_out)
+            ):
+                raise JobError(409, "INVALID_SOLVER_JOB", f"{label}_job invalid or not verifying.")
+        for label, sj in to_check:
+            if sj.state == JobState.working and now >= sj.deadline:
                 fail_and_freeze(state, sj, "DEADLINE_EXCEEDED")
                 _stop_others(state, f"{label.upper()}_TIMEOUT", aj, s2 if label == "solver1" else s1)
                 return {"status": "failed", "fault": label, "reason": "DEADLINE_EXCEEDED"}
-            if sj is None or sj.settled or sj.job_type != "solve" or sj.state != JobState.verifying or sj.hirer_id != aj.hirer_id:
-                raise JobError(409, "INVALID_SOLVER_JOB", f"{label}_job invalid or not verifying.")
         ac, c1 = state.cards.get(aj.worker_id), state.cards.get(s1.worker_id)
         c2 = state.cards.get(s2.worker_id) if s2 else None
         if ac is None or c1 is None or (s2 and c2 is None):
@@ -97,10 +126,12 @@ def settle_worksheet(state, job_id: str, actor_id: Optional[str], solver1_job_id
         if any(r["fault"] == "solver1" for r in results):
             reasons = ",".join(sorted({r["reason"] for r in results if r["fault"] == "solver1"}))
             fail_and_freeze(state, s1, f"VERIFIER_FAILED_SOLVER1:{reasons}")
+            if any(r["status"] == "human_review" for r in results):
+                _stop_others(state, "THREE_WAY_SPLIT", aj, s2)
+                return {"status": "human_review", "fault": None, "results": results}
             _complete(state, aj)
             if s2:
-                s2_ok = all(is_strict_int(a2[i]) and items[i]["a"] * a2[i] + items[i]["b"] == items[i]["c"] for i in range(len(items)))
-                _complete(state, s2) if s2_ok else human_stop_job(state, s2, "SOLVER2_PARTIAL")
+                _complete(state, s2) if _solver2_valid(items, a2) else fail_and_freeze(state, s2, "VERIFIER_FAILED_SOLVER2")
             state.seen_equations, state.seen_stories = b_eqs, b_stories
             return {"status": "failed", "fault": "solver1", "results": results}
         if any(r["status"] == "human_review" for r in results):
@@ -111,6 +142,11 @@ def settle_worksheet(state, job_id: str, actor_id: Optional[str], solver1_job_id
         _complete(state, aj)
         _complete(state, s1)
         if s2:
-            _complete(state, s2)
+            if _solver2_valid(items, a2):
+                _complete(state, s2)
+            else:
+                fail_and_freeze(state, s2, "VERIFIER_FAILED_SOLVER2")
+                state.seen_equations, state.seen_stories = b_eqs, b_stories
+                return {"status": "failed", "fault": "solver2", "results": results}
         state.seen_equations, state.seen_stories = b_eqs, b_stories
         return {"status": "completed", "results": results}

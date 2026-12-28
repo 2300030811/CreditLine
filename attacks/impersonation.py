@@ -35,14 +35,14 @@ def run(client, hdr: dict) -> list[dict]:
     vb = _limit(client, author.agent_id)
     r2 = client.post("/messages", json=author.sign_envelope("ping", {}, sender=author.agent_id, priv=unk_priv))
     rows.append({"attack": "Unknown-key forgery", "response": f"{r2.status_code} {r2.json()['error_code']}",
-                 "victim": f"{vb}->{_limit(client, author.agent_id)}", "attacker": "0->0", "sponsor": "n/a"})
+                 "victim": f"{vb}->{_limit(client, author.agent_id)}", "attacker": "no account", "sponsor": "n/a"})
 
     # 3. Attacker tries registering Author's public key without Author's private key.
     pub_b64, ts = encode_public_key(author.pub), time.time()
     bad_sig = sign_payload(unk_priv, build_registration_payload("AuthorClone", pub_b64, "steal1", ts))
     r3 = client.post("/register", json={"name": "AuthorClone", "public_key": pub_b64, "nonce": "steal1", "timestamp": ts, "signature": bad_sig})
     rows.append({"attack": "Register victim pubkey", "response": f"{r3.status_code} {r3.json()['error_code']}",
-                 "victim": f"{vb}->{_limit(client, author.agent_id)}", "attacker": "0->0", "sponsor": "n/a"})
+                 "victim": f"{vb}->{_limit(client, author.agent_id)}", "attacker": "no account", "sponsor": "n/a"})
 
     # 4. Replay captured valid Author envelope -> victim untouched.
     valid = author.sign_envelope("ping", {"ok": True})
@@ -56,12 +56,13 @@ def run(client, hdr: dict) -> list[dict]:
     edited["body"] = {"amount": 999}
     r5 = client.post("/messages", json=edited)
     rows.append({"attack": "Edited signed body", "response": f"{r5.status_code} {r5.json()['error_code']}",
-                 "victim": f"{vb}->{_limit(client, author.agent_id)}", "attacker": "0->0", "sponsor": "n/a"})
+                 "victim": f"{vb}->{_limit(client, author.agent_id)}", "attacker": "no account", "sponsor": "n/a"})
 
     # 6. Lookalike named "Author" gets different hash ID and starts at 0.
     twin = AgentClient("Author", client)
     twin.register()
     twin.publish_card(["author"], max_job_size=10)
+    tb = _limit(client, twin.agent_id)
     rows.append({"attack": "Lookalike name 'Author'", "response": f"distinct id {twin.agent_id[:8]} != {author.agent_id[:8]}",
-                 "victim": f"{vb}->{_limit(client, author.agent_id)}", "attacker": f"0->{_limit(client, twin.agent_id)}", "sponsor": "n/a"})
+                 "victim": f"{vb}->{_limit(client, author.agent_id)}", "attacker": f"{tb}->{_limit(client, twin.agent_id)}", "sponsor": "n/a"})
     return rows

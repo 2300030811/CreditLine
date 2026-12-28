@@ -10,11 +10,16 @@ def test_all_four_attack_suites_and_honest_failures():
     assert "distinct id" in imp[5]["response"]
 
     fake = results["2. FAKE REVIEWS & SYBIL RINGS"]
-    assert fake[0]["response"].startswith("404 JOB_NOT_FOUND")
-    assert fake[1]["response"].startswith("409 REVIEW_RECEIPT_USED")
-    assert fake[2]["response"].startswith("403 SELF_HIRE_FORBIDDEN")
-    assert "blast_radius=0" in fake[3]["response"] and "blast_radius=0" in fake[5]["response"]
-    assert "blast_radius=4" in fake[6]["response"]
+    assert fake[0]["response"] == "0/10 accepted (404)"
+    assert fake[1]["response"] == "0/10 accepted (403)"
+    assert fake[2]["response"] == "0/10 jobs created (403)"
+    assert fake[3]["response"] == "5.0/5.0 from 20 fake reviews"
+    assert all(r["attacker"] == "1->1" for r in fake[:4])
+    assert fake[4]["response"] == "0/2 jobs created (403)" and fake[4]["victim"] == "active"
+    assert fake[5]["response"] == "0/5 jobs created (403)"
+    assert fake[6]["response"].startswith("409 REVIEW_RECEIPT_USED")
+    assert fake[7]["response"].startswith("403 SELF_HIRE_FORBIDDEN")
+    assert fake[8]["response"] == "blast_radius=0" and fake[9]["response"] == "blast_radius=4"
 
     bad = results["3. BAD WORK & LONG CON + FAILOVER"]
     assert "fault=solver1" in bad[0]["response"]
@@ -25,6 +30,7 @@ def test_all_four_attack_suites_and_honest_failures():
 
     gt = results["4. HONEST LIMITS (WHAT GETS THROUGH)"]
     assert gt[0]["response"].startswith("200 accepted")
-    assert gt[1]["response"].startswith("completed")
+    assert gt[1]["response"].startswith("failed TEMPLATE_STORY_MISMATCH")
     assert gt[2]["response"].startswith("completed")
-    assert "verify_chain=(True, None)" in gt[3]["response"]
+    assert gt[3]["response"].startswith("completed")
+    assert "verify_chain=(True, None)" in gt[4]["response"]

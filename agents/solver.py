@@ -7,7 +7,7 @@ import time
 
 import httpx
 
-_SUB_WORDS = ("discount", "less", "minus", "off", "reduced", "rebate")
+_SUB_RE = re.compile(r"\b(discount|less|minus|off|reduced|rebate)\b")
 
 
 def _rule_solve(story: str) -> int:
@@ -15,8 +15,7 @@ def _rule_solve(story: str) -> int:
     if len(nums) < 3 or nums[0] == 0:
         return 0
     a, b_mag, c = nums[0], nums[1], nums[2]
-    low = story.lower()
-    if any(w in low for w in _SUB_WORDS):
+    if _SUB_RE.search(story.lower()):
         return (c + b_mag) // a
     return (c - b_mag) // a
 
@@ -35,10 +34,10 @@ def _llm_solve(story: str) -> int:
         break
     r.raise_for_status()
     text = r.json()["choices"][0]["message"]["content"]
-    m = re.search(r"-?\d+", text)
-    if not m:
+    nums = re.findall(r"-?\d+", text)
+    if not nums:
         raise ValueError("No integer in LLM response")
-    return int(m.group(0))
+    return int(nums[-1])
 
 
 def solve_story(story: str) -> int:
@@ -46,7 +45,9 @@ def solve_story(story: str) -> int:
         try:
             return _llm_solve(story)
         except Exception as exc:
-            print(f"[CreditLine] Solver LLM fallback ({type(exc).__name__}: {exc})", file=sys.stderr, flush=True)
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            detail = f"{type(exc).__name__} status={status}" if status is not None else type(exc).__name__
+            print(f"[CreditLine] Solver LLM fallback ({detail})", file=sys.stderr, flush=True)
     return _rule_solve(story)
 
 

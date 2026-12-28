@@ -80,6 +80,12 @@ class AgentClient:
             body["timeout_seconds"] = timeout_seconds
         return self.client.post("/jobs/create", json=self.sign_envelope("job_create", body))
 
+    def read_job(self, job_id: str) -> dict[str, Any]:
+        """What the network shows about a job: a solver gets story text only."""
+        r = self.client.get("/jobs")
+        r.raise_for_status()
+        return next(j for j in r.json() if j["job_id"] == job_id)
+
     def submit_job(self, job_id: str, result: dict[str, Any]):
         return self.client.post(f"/jobs/{job_id}/submit", json=self.sign_envelope("job_submit", result))
 

@@ -62,6 +62,7 @@ def list_agents(request: Request):
             ag, card = state.agents[aid], state.cards.get(aid)
             vals = by_w.get(aid, [])
             valid = verify_agent_card(card)[0] if card else False
+            human_credit = state.trust.effective_limit(aid)
             out.append({
                 "agent_id": aid, "name": ag.name, "status": ag.status.value,
                 "owner_id": card.owner_id if card else None,
@@ -70,7 +71,11 @@ def list_agents(request: Request):
                 "max_job_size": card.max_job_size if card else 0,
                 "expires_at": card.expires_at if card else None,
                 "card_valid": valid,
-                "credit_limit": state.trust.effective_limit(aid),
+                "credit_limit": human_credit,
+                "human_backed_credit": human_credit,
+                "earned_reputation": state.trust.get_earned_reputation(aid),
+                "probation_available": state.trust.available_probation(aid),
+                "probation_banned": aid in state.trust.probation_banned,
                 "naive_rating": round(sum(vals) / len(vals), 2) if vals else None,
             })
     return out
