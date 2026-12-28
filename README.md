@@ -33,6 +33,14 @@ uvicorn creditline.gateway:app --reload
 ```
 Open `http://127.0.0.1:8000/`, paste the printed startup token into `X-Admin-Key`, and inspect each agent's skills, owner, permissions (`can_hire`, `max_job_size`, card validity), separated `human_backed_credit` / `earned_reputation` / `probation_available`, Trust Graph, Trust Simulator, and Audit Ledger.
 
+### Render Deployment (Auto-Seed on Startup)
+Set these environment variables in Render so the dashboard opens populated after any restart or free-tier sleep (auto-seeding is disabled by default for local dev/tests; seeded cards receive a 7-day demo TTL while keeping the standard 600s default):
+- `CREDITLINE_AUTO_SEED=1` - runs the real signed demo workflow once on startup against the serving app instance (fails startup if seeding fails).
+- `CREDITLINE_ADMIN_TOKEN=<random-secret>` - optional fixed admin token; otherwise generated per boot and logged once in Render Runtime Logs.
+- Start command: `uvicorn creditline.gateway:app --host 0.0.0.0 --port $PORT`
+
+*(Note: in-memory state resets on process restart; auto-seeding ensures a reproducible demo rather than persistent admin edits.)*
+
 ## Key API Endpoints
 - `GET /receipts` and `GET /receipts/pubkey` - Ed25519-signed completion receipts (filterable by `job_id`, `worker_id`) and gateway public key / verifier version.
 - `POST /trust/simulate` - read-only 3-hop compromise simulation (`current_exposure`, `after_revocation_exposure`, `upstream_sponsor_exposure`, `affected_planners`).

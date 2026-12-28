@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from creditline.config import ADMIN_TOKEN_ENV, GATEWAY_ID, MAX_CLOCK_SKEW_SECONDS
+from creditline.config import ADMIN_TOKEN_ENV, AUTO_SEED_ENV, DEMO_SEED_CARD_TTL_SECONDS, GATEWAY_ID, MAX_CLOCK_SKEW_SECONDS
 from creditline.envelope import EnvelopeError, SignedEnvelope
 from creditline.identity import decode_public_key, derive_agent_id, verify_registration_proof
 from creditline.routes_admin import AdminAuthError, router as admin_router
@@ -49,10 +49,26 @@ def create_app(admin_token: Optional[str] = None) -> FastAPI:
     token, generated = _resolve_admin_token(admin_token)
     state = AppState(admin_token=token)
 
+    seeded = False
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        nonlocal seeded
         if generated:
             print(f"[CreditLine] Runtime admin token: {token}", flush=True)
+        if os.environ.get(AUTO_SEED_ENV) == "1" and not seeded:
+            from fastapi.testclient import TestClient
+            from demo import seed_demo
+            try:
+                # Plain TestClient(app) without 'with' seeds this exact instance without re-entering lifespan.
+                out = seed_demo(TestClient(_app), token, card_ttl=DEMO_SEED_CARD_TTL_SECONDS, quiet=True)
+                if not out["audit"]["valid"]:
+                    raise RuntimeError("Auto-seeded audit chain failed verification.")
+                seeded = True
+                print("[CreditLine] Auto-seeded demo network (5 agents, 10 questions, 7d card TTL)", flush=True)
+            except Exception as exc:
+                print(f"[CreditLine] ERROR: Auto-seed failed ({type(exc).__name__}: {exc})", flush=True)
+                raise
         yield
 
     app = FastAPI(title="CreditLine Gateway", lifespan=lifespan)
