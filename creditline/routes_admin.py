@@ -56,6 +56,11 @@ def _err(code: int, error_code: str, detail: str) -> JSONResponse:
     return JSONResponse(status_code=code, content={"error_code": error_code, "detail": detail})
 
 
+@router.get("/admin/auth/check", dependencies=[Depends(require_admin)])
+def check_admin_auth():
+    return {"authenticated": True}
+
+
 @router.post("/admin/agents/{agent_id}/status", dependencies=[Depends(require_admin)])
 def set_agent_status(agent_id: str, body: StatusUpdate, request: Request):
     state = request.app.state.creditline

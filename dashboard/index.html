@@ -448,19 +448,49 @@ let probMax = 10;
 let blastTargets = new Set();
 let lastOwnersKey = "", lastPlannersKey = "", lastAgentsKey = "", lastGraphKey = "", lastAuditKey = "";
 const $ = (id) => document.getElementById(id);
-const hasKey = () => Boolean($("adminKey").value.trim());
-function syncOperatorMode() {
-  const op = hasKey();
+let authState = "observer", authSeq = 0, authTimer = null;
+const isOperator = () => authState === "operator";
+function applyAuthUI() {
   const mb = $("modeBadge");
-  mb.textContent = op ? "Operator" : "Observer";
-  mb.className = op ? "badge active" : "badge discovery";
+  const cfg = {
+    observer: ["Observer", "badge discovery"],
+    checking: ["Checking", "badge paused"],
+    operator: ["Operator", "badge active"],
+    invalid: ["Invalid key", "badge revoked"],
+  }[authState];
+  mb.textContent = cfg[0];
+  mb.className = cfg[1];
+  const op = isOperator();
   for (const id of ["btnVouch", "btnRefill", "btnStopAll", "btnReset"]) {
     const el = $(id);
     el.disabled = !op;
-    el.title = op ? "" : "Operator key required.";
+    el.title = op ? "" : "Valid operator key required.";
   }
   lastAgentsKey = "";
   if (hasLoaded) renderAgents(lastAgents);
+}
+function syncOperatorMode() {
+  clearTimeout(authTimer);
+  const k = $("adminKey").value.trim();
+  const seq = ++authSeq;
+  if (!k) {
+    authState = "observer";
+    applyAuthUI();
+    return;
+  }
+  authState = "checking";
+  applyAuthUI();
+  authTimer = setTimeout(async () => {
+    try {
+      const r = await fetch("/admin/auth/check", { headers: { "X-Admin-Key": k } });
+      if (seq !== authSeq) return;
+      authState = r.ok ? "operator" : "invalid";
+    } catch {
+      if (seq !== authSeq) return;
+      authState = "invalid";
+    }
+    applyAuthUI();
+  }, 220);
 }
 const adminHdr = () => {
   const k = $("adminKey").value.trim();
@@ -492,7 +522,10 @@ async function api(path, opts) {
 }
 async function act(path, body, okMsg, after) {
   try { await api(path, { method: "POST", headers: adminHdr(), body: JSON.stringify(body || {}) }); if (after) after(); flash(okMsg, "ok"); refresh(); }
-  catch (e) { flash(e.message, "err"); }
+  catch (e) {
+    if (String(e.message).includes("ADMIN_AUTH_REQUIRED")) { authState = "invalid"; applyAuthUI(); }
+    flash(e.message, "err");
+  }
 }
 
 function stateColor(status) {
@@ -746,7 +779,7 @@ function renderAgents(agents) {
     $("plannerSelect").value = planners.some((p) => p.agent_id === curP) ? curP : (planners[0] ? planners[0].agent_id : "");
     lastPlannersKey = plannersKey;
   }
-  const agentsKey = JSON.stringify([hasKey(), agents.map((a) => [a.agent_id, a.name, a.owner_id, a.skills, a.can_hire, a.max_job_size, a.card_valid, a.human_backed_credit, a.earned_reputation, a.probation_available, a.probation_banned, a.naive_rating, a.status])]);
+  const agentsKey = JSON.stringify([isOperator(), agents.map((a) => [a.agent_id, a.name, a.owner_id, a.skills, a.can_hire, a.max_job_size, a.card_valid, a.human_backed_credit, a.earned_reputation, a.probation_available, a.probation_banned, a.naive_rating, a.status])]);
   if (agentsKey === lastAgentsKey && hasLoaded) return;
   lastAgentsKey = agentsKey;
 
@@ -768,7 +801,7 @@ function renderAgents(agents) {
     const skTd = mk("td");
     (a.skills.length ? a.skills : ["-"]).forEach((s) => skTd.append(mk("span", "skill", s)));
     const stTd = mk("td"); stTd.append(mk("span", `badge ${a.status}`, a.status));
-    const op = hasKey();
+    const op = isOperator();
     const ctrl = mk("td"), cBar = mk("div", "ctrl-bar");
     const bP = mk("button", "", "Pause"); bP.disabled = !op || a.status !== "active"; bP.onclick = () => act(`/admin/agents/${a.agent_id}/status`, { status: "paused" }, `Paused ${a.name}.`);
     const bR = mk("button", "accent", "Resume"); bR.disabled = !op || a.status !== "paused"; bR.onclick = () => act(`/admin/agents/${a.agent_id}/status`, { status: "active" }, `Resumed ${a.name}.`);

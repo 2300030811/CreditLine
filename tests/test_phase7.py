@@ -18,6 +18,11 @@ def test_dashboard_midtask_stop_revoke_and_blast_radius():
     assert "innerHTML" not in html.text
     assert ADMIN not in html.text and "dev-human-admin" not in html.text
 
+    # Operator auth check endpoint verifies X-Admin-Key before UI unlocks admin buttons.
+    assert c.get("/admin/auth/check").status_code == 403
+    assert c.get("/admin/auth/check", headers={"X-Admin-Key": "wrong"}).status_code == 403
+    assert c.get("/admin/auth/check", headers=HDR).json() == {"authenticated": True}
+
     p = AgentClient("Planner", c); p.register(); p.publish_card(["plan"], can_hire=True, max_job_size=10)
     a = AgentClient("Author", c); a.register(); a.publish_card(["author"], max_job_size=10)
     c.post("/admin/vouch", json={"from_id": HUMAN_ROOT_ID, "to_id": p.agent_id, "amount": 30}, headers=HDR)
